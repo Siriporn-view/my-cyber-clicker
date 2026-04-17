@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Clicker: สร้างคอมเทพ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Prompt:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            background: linear-gradient(135deg, #1a1c2c 0%, #4a192c 100%);
+            color: #fff;
+            font-family: 'Prompt', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-title {
+            font-family: 'Mitr', sans-serif;
+        }
+
+        /* เอฟเฟกต์เครื่องคอมพิวเตอร์ตอนโดนคลิก */
+        .pc-sprite {
+            transition: transform 0.05s ease;
+            cursor: pointer;
+            filter: drop-shadow(0 0 20px rgba(0, 255, 255, 0.4));
+        }
+        .pc-sprite:active {
+            transform: scale(0.9);
+            filter: drop-shadow(0 0 30px rgba(0, 255, 255, 0.8));
+        }
+
+        /* ตัวเลขเด้งขึ้นมาตอนคลิก */
+        .floating-text {
+            position: absolute;
+            color: #00ffff;
+            font-weight: bold;
+            font-size: 1.5rem;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            text-shadow: 0 0 5px #000;
+            z-index: 50;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.5); }
+        }
+
+        /* แอนิเมชันพื้นหลัง */
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: -1;
+            transform: perspective(500px) rotateX(60deg) translateY(-100px) translateZ(-200px);
+            animation: gridMove 10s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 30px; }
+        }
+
+        /* ไวรัสบุก */
+        .virus {
+            position: fixed;
+            font-size: 3rem;
+            cursor: crosshair;
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: drop-shadow(0 0 10px red);
+            z-index: 100;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.5); }
+            100% { transform: scale(1); }
+        }
+
+        /* Scrollbar สำหรับร้านค้า */
+        .shop-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .shop-container::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2); 
+            border-radius: 10px;
+        }
+        .shop-container::-webkit-scrollbar-thumb {
+            background: #ec4899; 
+            border-radius: 10px;
+        }
+
+        .chat-container::-webkit-scrollbar { width: 6px; }
+        .chat-container::-webkit-scrollbar-thumb { background: #06b6d4; border-radius: 10px; }
+
+        /* เอฟเฟกต์สำหรับ Modal (หน้าต่างป๊อปอัป) */
+        .backdrop-blur-sm {
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <!-- พื้นหลังสไตล์ Cyberpunk -->
+    <div class="bg-grid"></div>
+
+    <!-- Header -->
+    <header class="bg-black/50 backdrop-blur-md border-b border-pink-500/30 p-4 text-center z-10 flex justify-center items-center relative">
+        <h1 class="text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-500">
+            ⚡ Cyber Clicker: สร้างคอมเทพ ⚡
+        </h1>
+        <!-- ปุ่มเปิด AI Mentor -->
+        <button onclick="openChat()" class="absolute right-4 bg-cyan-900/50 hover:bg-cyan-800 border border-cyan-500 text-cyan-300 text-sm font-bold py-2 px-4 rounded-full transition-all shadow-[0_0_10px_rgba(0,255,255,0.3)] flex items-center gap-2">
+            ✨ ปรึกษาเซียน AI
+        </button>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden relative z-10">
+        
+        <!-- Left Area: The PC & Stats -->
+        <div class="flex-1 flex flex-col items-center justify-center p-6 border-b md:border-b-0 md:border-r border-pink-500/30 relative">
+            
+            <div class="bg-black/40 border border-cyan-500/50 rounded-2xl p-6 w-full max-w-sm text-center shadow-[0_0_15px_rgba(0,255,255,0.2)] mb-8">
+                <h2 class="text-gray-400 font-bold mb-1">ข้อมูล (Data) ที่มี</h2>
+                <div class="text-4xl md:text-5xl font-black text-cyan-400 mb-2 font-title" id="data-display">
+                    0 <span class="text-xl">MB</span>
+                </div>
+                <div class="flex justify-between text-sm mt-4 bg-black/50 rounded-lg p-2 border border-gray-700">
+                    <span class="text-pink-400">พลังคลิก: <span id="click-power-display">1</span> MB</span>
+                    <span class="text-green-400">ออโต้: <span id="auto-power-display">0</span> MB/วิ</span>
+                </div>
+            </div>
+
+            <!-- The Clickable PC -->
+            <div class="relative" id="pc-container">
+                <div class="text-[8rem] md:text-[12rem] pc-sprite select-none" id="main-pc" onpointerdown="clickPC(event)">
+                    💻
+                </div>
+                <!-- แท่นวางคอม -->
+                <div class="w-48 h-4 bg-cyan-900 rounded-full mx-auto mt-[-20px] blur-[2px] opacity-50"></div>
+            </div>
+
+            <!-- ปุ่มทำควิซ (Mini-game) เปลี่ยนไปใช้ AI -->
+            <button onclick="openAiQuiz()" id="btn-ai-quiz" class="mt-10 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold py-3 px-6 rounded-full shadow-[0_0_20px_rgba(236,72,153,0.6)] transform transition hover:scale-105 border-2 border-pink-400 font-title flex items-center gap-2 z-20">
+                ✨ แฮกระบบด้วย AI (คำถามเปลี่ยนไปเรื่อยๆ)
+            </button>
+
+        </div>
+
+        <!-- Right Area: The Shop (Upgrades) -->
+        <div class="flex-1 md:max-w-md bg-black/60 backdrop-blur-sm flex flex-col">
+            <div class="p-4 bg-gradient-to-r from-pink-600/20 to-purple-600/20 border-b border-pink-500/30">
+                <h2 class="text-xl font-title font-bold flex items-center gap-2">
+                    🛒 ร้านค้าอะไหล่คอมฯ
+                </h2>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto p-4 space-y-3 shop-container" id="shop-items">
+                <!-- สินค้าจะถูกสร้างด้วย JavaScript -->
+            </div>
+        </div>
+    </main>
+
+    <!-- ระบบแจ้งเตือน -->
+    <div id="toast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-pink-600 text-white px-6 py-3 rounded-full font-bold shadow-[0_0_15px_rgba(236,72,153,0.5)] transition-all duration-300 translate-y-20 opacity-0 z-50">
+        แจ้งเตือน
+    </div>
+
+    <!-- Modal ความรู้ (แสดงเมื่อซื้อชิ้นส่วนครั้งแรก) -->
+    <div id="knowledge-modal" class="fixed inset-0 bg-black/90 z-[100] hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-gray-900 border-2 border-cyan-500 rounded-3xl p-6 max-w-md w-full shadow-[0_0_40px_rgba(0,255,255,0.2)] text-center transform scale-50 opacity-0 transition-all duration-300" id="knowledge-content">
+            <div class="text-6xl mb-4 animate-bounce" id="k-icon">🧠</div>
+            <h2 class="text-2xl font-title font-bold text-cyan-400 mb-2">ปลดล็อกความรู้ใหม่!</h2>
+            <h3 class="text-xl font-bold text-white mb-4" id="k-title">ชื่อชิ้นส่วน</h3>
+            <div class="bg-black/60 border border-gray-700 rounded-xl p-5 text-left mb-6 shadow-inner">
+                <p class="text-pink-400 font-bold text-sm mb-2 flex items-center gap-2">📘 สาระน่ารู้:</p>
+                <p class="text-gray-300 text-sm leading-relaxed" id="k-desc">รายละเอียดแบบเจาะลึก...</p>
+            </div>
+            <button onclick="closeKnowledge()" class="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold py-3 rounded-xl transition-all shadow-lg">
+                เข้าใจแล้ว! รับโบนัสความรู้ 🎁
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal ตอบคำถาม (AI Quiz) -->
+    <div id="quiz-modal" class="fixed inset-0 bg-black/90 z-[100] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-gray-900 border-2 border-pink-500 rounded-3xl p-6 max-w-lg w-full shadow-[0_0_40px_rgba(236,72,153,0.3)] text-center" id="quiz-content">
+            <div class="text-5xl mb-4">✨</div>
+            <h2 class="text-2xl font-title font-bold text-pink-400 mb-2">AI เจาะระบบฐานข้อมูล!</h2>
+            <p class="text-gray-400 text-sm mb-6">Gemini กำลังสร้างคำถามใหม่ที่ไม่ซ้ำใคร เพื่อทดสอบคุณ!</p>
+            
+            <div class="bg-black/60 border border-gray-700 rounded-xl p-6 mb-6">
+                <h3 class="text-lg font-bold text-white leading-relaxed" id="quiz-question">กำลังเชื่อมต่อ AI...</h3>
+            </div>
+            
+            <div class="space-y-3" id="quiz-options">
+                <!-- ตัวเลือกจะถูกสร้างด้วย JS -->
+            </div>
+            
+            <button onclick="closeQuiz()" id="btn-cancel-quiz" class="mt-6 text-gray-500 hover:text-gray-300 text-sm underline transition-colors">
+                ยกเลิก
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal ปรึกษาเซียน AI (AI Chat) -->
+    <div id="chat-modal" class="fixed inset-0 bg-black/90 z-[100] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-gray-900 border-2 border-cyan-500 rounded-3xl p-6 max-w-lg w-full shadow-[0_0_40px_rgba(0,255,255,0.3)] flex flex-col h-[70vh]">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-title font-bold text-cyan-400 flex items-center gap-2">✨ ปรึกษาเซียน AI (Gemini)</h2>
+                <button onclick="closeChat()" class="text-gray-400 hover:text-white text-3xl leading-none">&times;</button>
+            </div>
+            <p class="text-gray-400 text-sm mb-4">ไม่เข้าใจเรื่องคอมพิวเตอร์ตรงไหน พิมพ์ถามเซียนที่นี่ได้เลย!</p>
+            
+            <div id="chat-history" class="flex-1 overflow-y-auto chat-container bg-black/60 border border-gray-700 rounded-xl p-4 mb-4 space-y-4">
+                <div class="flex items-start gap-3">
+                    <div class="text-2xl">🤖</div>
+                    <div class="bg-cyan-900/40 text-cyan-200 border border-cyan-800/50 rounded-xl rounded-tl-none p-3 text-sm">
+                        สวัสดีแฮกเกอร์! มีอุปกรณ์ตัวไหนในร้านที่สงสัย หรืออยากรู้เรื่องไอทีลึกๆ ถามฉันมาได้เลย!
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex gap-2">
+                <input type="text" id="chat-input" onkeypress="handleChatKeyPress(event)" class="flex-1 bg-black/50 border border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-400 text-sm" placeholder="เช่น RAM ต่างจาก ROM ยังไง?">
+                <button onclick="sendChatMessage()" id="btn-send-chat" class="bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-bold px-5 py-3 rounded-xl hover:from-cyan-500 hover:to-blue-500 transition-all shadow-lg flex items-center justify-center">
+                    ส่ง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === การตั้งค่า Gemini API ===
+        const apiKey = ""; // API Key จะถูกใส่โดยระบบอัตโนมัติ
+        const geminiModel = "gemini-2.5-flash-preview-09-2025";
+
+        // ฟังก์ชันหลักสำหรับเรียกใช้ Gemini API พร้อมระบบ Retries (Exponential Backoff)
+        async function callGeminiAPI(prompt, isJson = false, systemInstruction = null) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${apiKey}`;
+            
+            let payload = {
+                contents: [{ parts: [{ text: prompt }] }]
+            };
+
+            if (systemInstruction) {
+                payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+            }
+
+            if (isJson) {
+                payload.generationConfig = {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            q: { type: "STRING" },
+                            options: { type: "ARRAY", items: { type: "STRING" } },
+                            ans: { type: "INTEGER" },
+                            exp: { type: "STRING" }
+                        }
+                    }
+                };
+            }
+
+            const maxRetries = 5;
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    
+                    return isJson ? JSON.parse(text) : text;
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        console.error("Gemini API Error:", error);
+                        return null;
+                    }
+                    await new Promise(res => setTimeout(res, delays[i]));
+                }
+            }
+        }
+
+        // สถานะของเกม
+        let data = 0;
+        let clickPower = 1;
+        let autoPower = 0;
+        let virusActive = false;
+        let currentAiQuizData = null;
+
+        // ข้อมูลสินค้าอัปเกรด
+        const upgrades = [
+            { id: 'psu', name: 'Power Supply (PSU)', type: 'แหล่งจ่ายไฟ', desc: 'จ่ายไฟให้ระบบ เสถียรขึ้นก็คลิกได้แรงขึ้น', baseCost: 15, costMultiplier: 1.5, effect: { type: 'click', value: 1 }, count: 0, icon: '🔌', knowledgeUnlocked: false, detailedInfo: 'Power Supply หรือ เครื่องจ่ายไฟ ทำหน้าที่แปลงกระแสไฟฟ้าสลับ (AC) จากไฟบ้าน ให้เป็นกระแสไฟฟ้าตรง (DC) เพื่อจ่ายพลังงานให้กับชิ้นส่วนต่างๆ ในคอมพิวเตอร์ เปรียบเสมือน "หัวใจ" ที่สูบฉีดเลือดไปเลี้ยงร่างกาย! หากเลือกของไม่ดี เครื่องอาจช็อตพังได้ทั้งระบบ' },
+            { id: 'mouse', name: 'เมาส์ และ คีย์บอร์ด', type: 'หน่วยรับข้อมูล (Input)', desc: 'อุปกรณ์รับคำสั่งพื้นฐาน ช่วยให้คุณคลิกเจาะข้อมูลได้แรงขึ้น!', baseCost: 35, costMultiplier: 1.5, effect: { type: 'click', value: 2 }, count: 0, icon: '🖱️', knowledgeUnlocked: false, detailedInfo: 'คีย์บอร์ดและเมาส์ จัดเป็น "หน่วยรับข้อมูล" (Input Unit) ทำหน้าที่รับคำสั่งจากมนุษย์ส่งเข้าไปให้คอมพิวเตอร์ประมวลผล เปรียบเสมือนหูและตาของคอมพิวเตอร์ที่คอยรับฟังคำสั่งจากเรา' },
+            { id: 'ram', name: 'RAM 8GB', type: 'หน่วยความจำหลัก', desc: 'จำข้อมูลชั่วคราว ช่วยให้คอมทำงานพื้นฐานเองได้อัตโนมัติ', baseCost: 80, costMultiplier: 1.3, effect: { type: 'auto', value: 2 }, count: 0, icon: '📼', knowledgeUnlocked: false, detailedInfo: 'RAM (Random Access Memory) คือหน่วยความจำหลักที่ทำงานไวมาก เปรียบเสมือน "โต๊ะทำงาน" ยิ่งโต๊ะกว้าง (RAM เยอะ) ก็กางเอกสารเปิดโปรแกรมพร้อมกันได้หลายงานโดยที่เครื่องไม่อืด! แต่ระวังให้ดี ถ้าไฟดับ ข้อมูลบนโต๊ะนี้จะหายวับไปทันที' },
+            { id: 'cpu', name: 'CPU Multi-Core', type: 'หน่วยประมวลผลกลาง', desc: 'สมองของคอมพิวเตอร์! คิดคำนวณไว เพิ่มพลังการคลิกมหาศาล', baseCost: 250, costMultiplier: 1.6, effect: { type: 'click', value: 10 }, count: 0, icon: '⚙️', knowledgeUnlocked: false, detailedInfo: 'CPU (Central Processing Unit) คือ "สมอง" ของคอมพิวเตอร์ ทำหน้าที่คิด คำนวณ และประมวลผลคำสั่งทั้งหมดที่เข้ามา ความเร็วของ CPU มักจะวัดเป็น GHz (กิกะเฮิร์ตซ) ยิ่งตัวเลขเยอะและมีหลาย Core (หลายสมอง) ยิ่งคิดเลขไวปานจรวด!' },
+            { id: 'ssd', name: 'SSD 512GB', type: 'หน่วยเก็บข้อมูลถาวร', desc: 'เก็บและอ่านข้อมูลรวดเร็วปานสายฟ้า ช่วยดูดข้อมูลอัตโนมัติไวขึ้น', baseCost: 600, costMultiplier: 1.4, effect: { type: 'auto', value: 15 }, count: 0, icon: '💽', knowledgeUnlocked: false, detailedInfo: 'SSD (Solid State Drive) ทำหน้าที่เก็บข้อมูลแบบ "ถาวร" ไฟดับข้อมูลก็ไม่หาย! ใช้ชิปหน่วยความจำในการทำงาน ทำให้มันอ่านเขียนข้อมูลได้เร็วกว่า Hard Disk แบบจานหมุนรุ่นเก่าหลายเท่า! เปรียบเสมือน "ตู้เก็บเอกสารเวทมนตร์" ที่นึกปุ๊บของโผล่ปั๊บ' },
+            { id: 'gpu', name: 'การ์ดจอตัวท็อป (GPU)', type: 'หน่วยประมวลผลกราฟิก', desc: 'เรนเดอร์ภาพสุดอลังการ เพิ่มทั้งพลังคลิกและออโต้มหาศาล!', baseCost: 3000, costMultiplier: 1.5, effect: { type: 'both', clickVal: 20, autoVal: 50 }, count: 0, icon: '🎮', knowledgeUnlocked: false, detailedInfo: 'GPU (Graphics Processing Unit) หรือการ์ดจอ ทำหน้าที่ประมวลผลภาพโดยเฉพาะ เพื่อให้สมองหลักอย่าง CPU ไม่ต้องทำงานหนักเกินไป เปรียบเสมือน "จิตรกรเอก" ที่คอยวาดภาพ 3 มิติสวยๆ ให้เราเห็น เหมาะสำหรับเล่นเกมและตัดต่อวิดีโอ' }
+        ];
+
+        // อ้างอิง HTML Elements
+        const dataDisplay = document.getElementById('data-display');
+        const clickPowerDisplay = document.getElementById('click-power-display');
+        const autoPowerDisplay = document.getElementById('auto-power-display');
+        const shopContainer = document.getElementById('shop-items');
+        const mainPc = document.getElementById('main-pc');
+        const pcContainer = document.getElementById('pc-container');
+
+        // อัปเดตหน้าจอ
+        function updateUI() {
+            dataDisplay.innerHTML = `${Math.floor(data).toLocaleString()} <span class="text-xl">MB</span>`;
+            clickPowerDisplay.innerText = clickPower.toLocaleString();
+            autoPowerDisplay.innerText = autoPower.toLocaleString();
+
+            if (data >= 10000) mainPc.innerText = '🖥️'; 
+            else if (data >= 1000) mainPc.innerText = '💻'; 
+            else mainPc.innerText = '📟'; 
+
+            updateShopButtons();
+        }
+
+        // ฟังก์ชันเมื่อคลิกคอมพิวเตอร์
+        function clickPC(event) {
+            data += clickPower;
+            createFloatingText(event.clientX, event.clientY, `+${clickPower}`);
+            updateUI();
+            
+            mainPc.style.transform = 'scale(0.9)';
+            setTimeout(() => mainPc.style.transform = 'scale(1)', 50);
+        }
+
+        // สร้างตัวเลขลอยขึ้นมาตอนคลิก
+        function createFloatingText(x, y, text) {
+            const floatEl = document.createElement('div');
+            floatEl.className = 'floating-text';
+            floatEl.innerText = text;
+            const randomOffsetX = (Math.random() - 0.5) * 40;
+            floatEl.style.left = `${x - 20 + randomOffsetX}px`;
+            floatEl.style.top = `${y - 20}px`;
+            document.body.appendChild(floatEl);
+            setTimeout(() => floatEl.remove(), 1000);
+        }
+
+        // เริ่มต้นสร้างร้านค้า
+        function renderShop() {
+            shopContainer.innerHTML = '';
+            upgrades.forEach((item, index) => {
+                const cost = Math.floor(item.baseCost * Math.pow(item.costMultiplier, item.count));
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `shop-item bg-gray-900/80 border border-gray-700 rounded-xl p-4 transition-all flex flex-col md:flex-row gap-4 items-center relative overflow-hidden`;
+                itemDiv.id = `shop-item-${index}`;
+                
+                itemDiv.innerHTML = `
+                    <div class="text-4xl bg-black/50 p-3 rounded-lg border border-gray-800">${item.icon}</div>
+                    <div class="flex-1 text-left w-full">
+                        <div class="flex justify-between items-start">
+                            <h3 class="font-bold text-lg text-white font-title">${item.name}</h3>
+                            <span class="bg-cyan-900/50 text-cyan-300 text-xs px-2 py-1 rounded border border-cyan-800 whitespace-nowrap">มีแล้ว: ${item.count}</span>
+                        </div>
+                        <p class="text-xs text-pink-400 font-bold mb-1">${item.type}</p>
+                        <p class="text-xs text-gray-400 leading-snug mb-3">${item.desc}</p>
+                        
+                        <button onclick="buyUpgrade(${index})" id="btn-buy-${index}" class="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold py-2 px-4 rounded-lg transition-all border border-cyan-400 shadow-[0_0_10px_rgba(0,255,255,0.2)] disabled:opacity-50 disabled:cursor-not-allowed disabled:grayscale">
+                            อัปเกรด (ราคา: ${cost.toLocaleString()} MB)
+                        </button>
+                    </div>
+                `;
+                shopContainer.appendChild(itemDiv);
+            });
+            updateShopButtons();
+        }
+
+        // อัปเดตสถานะปุ่มซื้อ
+        function updateShopButtons() {
+            upgrades.forEach((item, index) => {
+                const cost = Math.floor(item.baseCost * Math.pow(item.costMultiplier, item.count));
+                const btn = document.getElementById(`btn-buy-${index}`);
+                const itemDiv = document.getElementById(`shop-item-${index}`);
+                
+                if (btn) {
+                    btn.innerText = `อัปเกรด (ราคา: ${cost.toLocaleString()} MB)`;
+                    if (data >= cost) {
+                        btn.disabled = false;
+                        itemDiv.classList.add('border-cyan-500/50');
+                        itemDiv.classList.remove('border-gray-700', 'opacity-70');
+                    } else {
+                        btn.disabled = true;
+                        itemDiv.classList.remove('border-cyan-500/50');
+                        itemDiv.classList.add('border-gray-700', 'opacity-70');
+                    }
+                }
+            });
+        }
+
+        // ฟังก์ชันซื้อไอเทม
+        function buyUpgrade(index) {
+            const item = upgrades[index];
+            const cost = Math.floor(item.baseCost * Math.pow(item.costMultiplier, item.count));
+            
+            if (data >= cost) {
+                data -= cost;
+                item.count++;
+                
+                if (item.effect.type === 'click') clickPower += item.effect.value;
+                if (item.effect.type === 'auto') autoPower += item.effect.value;
+                if (item.effect.type === 'both') {
+                    clickPower += item.effect.clickVal;
+                    autoPower += item.effect.autoVal;
+                }
+
+                showToast(`อัปเกรด ${item.name} สำเร็จ!`);
+                renderShop(); 
+                updateUI();
+
+                if (!item.knowledgeUnlocked) {
+                    item.knowledgeUnlocked = true;
+                    showKnowledge(item);
+                }
+            }
+        }
+
+        // === ระบบความรู้ ===
+        function showKnowledge(item) {
+            const modal = document.getElementById('knowledge-modal');
+            const content = document.getElementById('knowledge-content');
+            
+            document.getElementById('k-icon').innerText = item.icon;
+            document.getElementById('k-title').innerText = item.name;
+            document.getElementById('k-desc').innerText = item.detailedInfo;
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-50', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeKnowledge() {
+            const modal = document.getElementById('knowledge-modal');
+            const content = document.getElementById('knowledge-content');
+            
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-50', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                const bonus = Math.max(50, clickPower * 20);
+                data += bonus;
+                updateUI();
+                showToast(`ได้รับโบนัสความรู้ +${bonus} MB! 🎁`);
+            }, 300);
+        }
+
+        // === ฟีเจอร์ AI: สร้าง Quiz แบบ Dynamic ===
+        async function openAiQuiz() {
+            const modal = document.getElementById('quiz-modal');
+            const optionsContainer = document.getElementById('quiz-options');
+            const questionEl = document.getElementById('quiz-question');
+            const btnQuiz = document.getElementById('btn-ai-quiz');
+            const btnCancel = document.getElementById('btn-cancel-quiz');
+            
+            // เปิด Modal และโหลด
+            modal.classList.remove('hidden');
+            btnQuiz.disabled = true;
+            btnCancel.disabled = true;
+            questionEl.innerHTML = '<span class="animate-pulse text-cyan-300">✨ AI กำลังสร้างคำถามใหม่เพื่อทดสอบคุณ กรุณารอสักครู่...</span>';
+            optionsContainer.innerHTML = '';
+            
+            // เรียก Gemini API
+            const prompt = "สร้างคำถามปรนัย 1 ข้อที่ท้าทายเกี่ยวกับคอมพิวเตอร์ (ฮาร์ดแวร์, ซอฟต์แวร์, หรือเครือข่าย) แบบไม่ซ้ำซาก สำหรับเกมการศึกษา ตอบเป็นภาษาไทยทั้งหมด ความยาวคำถามและตัวเลือกกะทัดรัดอ่านง่าย";
+            const quizData = await callGeminiAPI(prompt, true);
+            
+            btnCancel.disabled = false;
+            btnQuiz.disabled = false;
+
+            if(!quizData) {
+                closeQuiz();
+                showToast("❌ การสร้างคำถามล้มเหลว กรุณาลองใหม่");
+                return;
+            }
+            
+            currentAiQuizData = quizData;
+            questionEl.innerText = quizData.q;
+            
+            quizData.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl border border-pink-500/30 bg-black/40 hover:bg-pink-900/50 hover:border-pink-400 text-white transition-all font-medium";
+                btn.innerText = opt;
+                btn.onclick = () => answerAiQuiz(idx);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function answerAiQuiz(selectedIndex) {
+            const modal = document.getElementById('quiz-modal');
+            
+            if (currentAiQuizData && selectedIndex === currentAiQuizData.ans) {
+                const reward = Math.max(200, autoPower * 50 + clickPower * 20);
+                data += reward;
+                // สร้าง Custom Toast ยาวๆ เพื่ออธิบายคำตอบ
+                alertCustom(`✅ แฮกสำเร็จ! (+${reward} MB)\n\nเกร็ดความรู้: ${currentAiQuizData.exp}`);
+            } else {
+                alertCustom(`❌ เจาะระบบล้มเหลว!\n\nที่ถูกต้องคือ: ${currentAiQuizData?.options[currentAiQuizData.ans]}\nเหตุผล: ${currentAiQuizData?.exp}`);
+            }
+            
+            updateUI();
+            modal.classList.add('hidden');
+        }
+
+        function closeQuiz() {
+            document.getElementById('quiz-modal').classList.add('hidden');
+        }
+
+        // === ฟีเจอร์ AI: ปรึกษาเซียน AI (Mentor Chat) ===
+        function openChat() {
+            document.getElementById('chat-modal').classList.remove('hidden');
+        }
+
+        function closeChat() {
+            document.getElementById('chat-modal').classList.add('hidden');
+        }
+
+        function handleChatKeyPress(event) {
+            if (event.key === 'Enter') sendChatMessage();
+        }
+
+        async function sendChatMessage() {
+            const inputEl = document.getElementById('chat-input');
+            const historyEl = document.getElementById('chat-history');
+            const btnSend = document.getElementById('btn-send-chat');
+            const msg = inputEl.value.trim();
+            
+            if (!msg) return;
+
+            // แสดงข้อความผู้ใช้
+            inputEl.value = '';
+            inputEl.disabled = true;
+            btnSend.disabled = true;
+            
+            historyEl.innerHTML += `
+                <div class="flex items-start justify-end gap-3">
+                    <div class="bg-gray-700/80 text-white border border-gray-600 rounded-xl rounded-tr-none p-3 text-sm max-w-[80%]">
+                        ${msg}
+                    </div>
+                    <div class="text-2xl">👤</div>
+                </div>
+            `;
+            historyEl.scrollTop = historyEl.scrollHeight;
+
+            // แสดงจุดโหลดของ AI
+            const loadingId = 'loading-' + Date.now();
+            historyEl.innerHTML += `
+                <div id="${loadingId}" class="flex items-start gap-3">
+                    <div class="text-2xl">🤖</div>
+                    <div class="bg-cyan-900/40 text-cyan-200 border border-cyan-800/50 rounded-xl rounded-tl-none p-3 text-sm animate-pulse">
+                        เซียนกำลังคิด...
+                    </div>
+                </div>
+            `;
+            historyEl.scrollTop = historyEl.scrollHeight;
+
+            // เรียก Gemini API (Text Response)
+            const sysInstruct = "คุณคือ 'Cyber-Guru' ปรมาจารย์ด้านไอทีและฮาร์ดแวร์คอมพิวเตอร์ที่อาศัยอยู่ในเกม Cyber Clicker คุณต้องตอบคำถามผู้เล่นเกี่ยวกับคอมพิวเตอร์อย่างกระตือรือร้น เป็นกันเอง ใช้ภาษาไทย ตอบให้สั้น กระชับ เข้าใจง่าย ไม่เกิน 3 ประโยค";
+            const responseText = await callGeminiAPI(msg, false, sysInstruct);
+
+            // ลบจุดโหลด
+            document.getElementById(loadingId).remove();
+
+            if (responseText) {
+                historyEl.innerHTML += `
+                    <div class="flex items-start gap-3">
+                        <div class="text-2xl">🤖</div>
+                        <div class="bg-cyan-900/40 text-cyan-200 border border-cyan-800/50 rounded-xl rounded-tl-none p-3 text-sm">
+                            ${responseText}
+                        </div>
+                    </div>
+                `;
+            } else {
+                historyEl.innerHTML += `
+                    <div class="flex items-start gap-3">
+                        <div class="text-2xl">🤖</div>
+                        <div class="text-red-400 bg-red-900/20 border border-red-800/50 rounded-xl rounded-tl-none p-3 text-sm">
+                            ขออภัย ระบบเชื่อมต่อขัดข้อง กรุณาลองถามใหม่อีกครั้ง
+                        </div>
+                    </div>
+                `;
+            }
+            
+            historyEl.scrollTop = historyEl.scrollHeight;
+            inputEl.disabled = false;
+            btnSend.disabled = false;
+            inputEl.focus();
+        }
+
+        // แสดงแจ้งเตือน
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2000);
+        }
+
+        // อัปเกรด Alert ธรรมดาให้สวยขึ้นสำหรับแสดงเกร็ดความรู้
+        function alertCustom(msg) {
+            // เพื่อความง่ายในการอ่านข้อความยาวๆ ของ AI
+            alert(msg);
+        }
+
+        // ระบบ Auto-clicker
+        setInterval(() => {
+            if (autoPower > 0) {
+                data += autoPower;
+                updateUI();
+                const rect = pcContainer.getBoundingClientRect();
+                createFloatingText(
+                    rect.left + Math.random() * rect.width,
+                    rect.top + Math.random() * rect.height,
+                    `+${autoPower}`
+                );
+            }
+        }, 1000);
+
+        // ระบบ Random Event: ไวรัสบุก!
+        setInterval(() => {
+            if (Math.random() < 0.2 && !virusActive && data > 100) {
+                spawnVirus();
+            }
+        }, 10000);
+
+        function spawnVirus() {
+            virusActive = true;
+            showToast("⚠️ ระวัง! ไวรัสโทรจันกำลังขโมยข้อมูล รีบกดกำจัดมัน!");
+            
+            const virus = document.createElement('div');
+            virus.innerText = '👾';
+            virus.className = 'virus';
+            
+            const maxX = window.innerWidth - 60;
+            const maxY = window.innerHeight - 60;
+            let posX = Math.random() * maxX;
+            let posY = Math.random() * maxY;
+            
+            virus.style.left = `${posX}px`;
+            virus.style.top = `${posY}px`;
+
+            let hp = 5; 
+            
+            const moveInterval = setInterval(() => {
+                posX += (Math.random() - 0.5) * 100;
+                posY += (Math.random() - 0.5) * 100;
+                
+                if (posX < 0) posX = 0; if (posX > maxX) posX = maxX;
+                if (posY < 0) posY = 0; if (posY > maxY) posY = maxY;
+                
+                virus.style.transition = 'all 0.5s linear';
+                virus.style.left = `${posX}px`;
+                virus.style.top = `${posY}px`;
+            }, 500);
+
+            virus.onpointerdown = (e) => {
+                e.stopPropagation(); 
+                hp--;
+                virus.style.transform = 'scale(0.8) rotate(15deg)';
+                setTimeout(() => virus.style.transform = 'scale(1) rotate(0deg)', 100);
+                
+                if (hp <= 0) {
+                    clearInterval(moveInterval);
+                    virus.remove();
+                    virusActive = false;
+                    const bonus = Math.floor(autoPower * 10 + 50);
+                    data += bonus;
+                    updateUI();
+                    showToast(`กำจัดไวรัสสำเร็จ! ได้ข้อมูลคืนมา ${bonus} MB`);
+                }
+            };
+
+            document.body.appendChild(virus);
+
+            setTimeout(() => {
+                if (document.body.contains(virus)) {
+                    clearInterval(moveInterval);
+                    virus.remove();
+                    virusActive = false;
+                    const lost = Math.floor(data * 0.1);
+                    data -= lost;
+                    updateUI();
+                    showToast(`❌ ไวรัสหนีไปได้ พร้อมขโมยข้อมูลไป ${lost} MB!`);
+                }
+            }, 8000);
+        }
+
+        // เริ่มเกม
+        renderShop();
+        updateUI();
+
+    </script>
+</body>
+</html>
